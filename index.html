@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Crack the Nexolve Code</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+       *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: 'Share Tech Mono', monospace;
+      background-color: #0a0a0a;
+      color: #00ff9f;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 1rem;
+      user-select: none;
+    }
+
+    main {
+      background: linear-gradient(145deg, #121212, #0f0f0f);
+      border: 2px solid #00ff9f;
+      border-radius: 12px;
+      box-shadow: 0 0 20px #00ff9f33;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 3 / 4;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.5rem;
+      gap: 1rem;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      15% { transform: translateX(-10px); }
+      30% { transform: translateX(10px); }
+      45% { transform: translateX(-10px); }
+      60% { transform: translateX(10px); }
+      75% { transform: translateX(-10px); }
+      90% { transform: translateX(10px); }
+      100% { transform: translateX(0); }
+    }
+
+    .shake {
+      animation: shake 1.5s ease;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      text-align: center;
+      margin: 0;
+    }
+
+    #timer {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 1rem;
+      font-size: 1.5rem;
+      text-align: center;
+      background-color: #111;
+      border: 1.5px solid #00ff9f;
+      border-radius: 8px;
+      color: #00ff9f;
+      letter-spacing: 0.2em;
+    }
+
+    input::placeholder {
+      color: #00ff9f99;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.8rem;
+      font-size: 1rem;
+      font-weight: bold;
+      background-color: #00ff9f;
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #00cc80;
+    }
+
+    button:disabled {
+      background-color: #333;
+      color: #666;
+      cursor: default;
+    }
+
+    #log {
+      background-color: #111;
+      border: 1px solid #00ff9f;
+      border-radius: 6px;
+      padding: 0.5rem;
+      height: 100px;
+      overflow-y: auto;
+      font-size: 0.9rem;
+    }
+
+    #log div {
+      margin-bottom: 0.3rem;
+    }
+
+    #shareBox {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: #0a0a0a;
+      border: 2px solid #00ff9f;
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      z-index: 10;
+      font-size: 1.2rem;
+      box-shadow: 0 0 20px #00ff9f88;
+    }
+
+    #copyBtn {
+      margin-top: 0.5rem;
+      background-color: #00cc80;
+    }
+
+    #tryAgainBtn {
+      display: none;
+      background-color: #555;
+      color: #fff;
+    }
+
+    #leaderboard {
+      background-color: #111;
+      border: 1px solid #00ff9f;
+      padding: 0.5rem;
+      border-radius: 6px;
+      font-size: 1.1rem;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+
+    footer {
+      font-size: 0.75rem;
+      text-align: center;
+      color: #00ff9f;
+    }
+
+    footer a {
+      color: #00ff9f;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main id="mainContainer">
+    <h1>🔐 Crack the Nexolve Code</h1>
+    <div id="timer">⏱️ 00:00</div>
+    <input id="guessInput" type="text" maxlength="4" placeholder="4-digit code" autofocus />
+    <button id="submitBtn">Submit</button>
+    <div id="log"></div>
+    <div id="shareBox">
+      <p id="shareResult"></p>
+      <button id="copyBtn">Copy Result</button>
+    </div>
+    <button id="tryAgainBtn">Try Again</button>
+    <div id="leaderboard">
+      <strong>🏆 Leaderboard</strong>
+      <ol id="leaderboardList"></ol>
+    </div>
+    
+    <footer>
+      Powered by <a href="https://nexolveit.com" target="_blank">Nexolve IT</a>
+    </footer>
+  </main>
+  <audio id="successSound" src="https://cdn.pixabay.com/audio/2022/03/10/audio_c66822cf2b.mp3" preload="auto"></audio>
+  <script>
+    const secretCode = "2145";
+    const maxAttempts = 3;
+    const leaderboardKey = 'nexolveLeaderboard';
+    let attempts = 0, startTime = 0, timerInterval;
+
+    const input = document.getElementById('guessInput');
+    const log = document.getElementById('log');
+    const shareBox = document.getElementById('shareBox');
+    const shareResult = document.getElementById('shareResult');
+    const copyBtn = document.getElementById('copyBtn');
+    const tryAgainBtn = document.getElementById('tryAgainBtn');
+    const leaderboardList = document.getElementById('leaderboardList');
+    const timer = document.getElementById('timer');
+    const submitBtn = document.getElementById('submitBtn');
+    const successSound = document.getElementById('successSound');
+    const mainContainer = document.getElementById('mainContainer');
+
+    function formatTime(s) {
+      const m = String(Math.floor(s / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return `${m}:${sec}`;
+    }
+
+    function updateTimer() {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      timer.textContent = `⏱️ ${formatTime(elapsed)}`;
+    }
+
+    function addLog(msg) {
+      const div = document.createElement('div');
+      div.textContent = msg;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function checkGuess(guess) {
+      let correct = 0;
+      for (let i = 0; i < 4; i++) {
+        if (guess[i] === secretCode[i]) correct++;
+      }
+      return correct;
+    }
+
+    function endGame(won) {
+      clearInterval(timerInterval);
+      input.disabled = true;
+      submitBtn.disabled = true;
+      tryAgainBtn.style.display = 'block';
+
+      if (won) {
+        successSound.play();
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const timeStr = formatTime(elapsed);
+        shareResult.textContent = `You cracked the Nexolve Code in ${attempts} attempt${attempts > 1 ? 's' : ''} and ${timeStr}! #NexolveIT`;
+        shareBox.style.display = 'block';
+
+         setTimeout(() => {
+           shareBox.style.display = 'none';
+        }, 3000);  
+
+        const name = prompt("Enter your hacker alias:")?.trim() || "Anonymous";
+        saveToLeaderboard(name, attempts);
+      } else {
+        mainContainer.classList.add('shake');
+        setTimeout(() => {
+          mainContainer.classList.remove('shake');
+        }, 1500);
+      }
+    }
+
+    function saveToLeaderboard(name, score) {
+      let list = JSON.parse(localStorage.getItem(leaderboardKey)) || [];
+      list.push({ name, score });
+      list.sort((a, b) => a.score - b.score);
+      list = list.slice(0, 5);
+      localStorage.setItem(leaderboardKey, JSON.stringify(list));
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const list = JSON.parse(localStorage.getItem(leaderboardKey)) || [];
+      leaderboardList.innerHTML = '';
+      if (!list.length) {
+        leaderboardList.innerHTML = '<li>No attempts yet</li>';
+        return;
+      }
+      list.forEach(entry => {
+        const li = document.createElement('li');
+        li.textContent = `${entry.name} — ${entry.score} ${entry.score === 1 ? 'try' : 'tries'}`;
+        leaderboardList.appendChild(li);
+      });
+    }
+
+    function submitGuess() {
+      const guess = input.value.trim();
+      if (!/^\d{4}$/.test(guess)) {
+        alert("Enter a valid 4-digit number.");
+        return;
+      }
+      attempts++;
+      const correct = checkGuess(guess);
+      if (correct === 4) {
+        addLog(`#${attempts} ➤ ${guess} — 🎉 Correct!`);
+        endGame(true);
+      } else if (attempts >= maxAttempts) {
+        addLog(`❌ Game Over!`);
+        endGame(false);
+      } else {
+        addLog(`#${attempts} ➤ ${guess} — ${correct} digit${correct !== 1 ? 's' : ''} in place`);
+      }
+      input.value = '';
+      input.focus();
+    }
+
+    function resetGame() {
+      attempts = 0;
+      input.disabled = false;
+      submitBtn.disabled = false;
+      tryAgainBtn.style.display = 'none';
+      shareBox.style.display = 'none';
+      log.innerHTML = '';
+      input.value = '';
+      input.focus();
+      startTime = Date.now();
+      updateTimer();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(updateTimer, 1000);
+      renderLeaderboard();
+    }
+
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(shareResult.textContent).then(() => {
+        const msg = document.createElement('div');
+        msg.textContent = '✅ Copied!';
+        msg.style.position = 'fixed';
+        msg.style.bottom = '20px';
+        msg.style.left = '50%';
+        msg.style.transform = 'translateX(-50%)';
+        msg.style.background = '#00ff9f';
+        msg.style.color = '#000';
+        msg.style.padding = '8px 16px';
+        msg.style.borderRadius = '5px';
+        msg.style.zIndex = 9999;
+        document.body.appendChild(msg);
+        setTimeout(() => msg.remove(), 2000);
+      });
+    });
+
+    submitBtn.addEventListener('click', submitGuess);
+    input.addEventListener('keydown', e => e.key === 'Enter' && submitGuess());
+    tryAgainBtn.addEventListener('click', resetGame);
+
+    renderLeaderboard();
+    resetGame();
+  </script>
+</body>
+</html>
